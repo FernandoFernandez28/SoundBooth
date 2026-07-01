@@ -1,0 +1,8 @@
+appId: com.soundboothfx.mobile
+---
+- launchApp
+- assertVisible: "Playback"
+- assertVisible: "Session clips"
+- assertVisible: "Recording"
+- tapOn: "START RECORDING"
+- tapOn: "STOP RECORDING"

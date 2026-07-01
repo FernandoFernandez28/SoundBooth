@@ -1,0 +1,53 @@
+{
+  "name": "@sound-booth-fx/audio-player",
+  "version": "0.0.1",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    "require": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "import": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "imports": {
+    "#package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@lightningjs/core": "2.17.0",
+    "@lightningjs/sdk": "5.5.6"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.9.1",
+    "@types/audioworklet": "^0.0.92",
+    "@types/node": "^25.0.2",
+    "@vitest/coverage-v8": "4.0.15",
+    "@vitest/ui": "4.0.15",
+    "jsdom": "^27.3.0",
+    "rimraf": "^6.1.2",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.7",
+    "vitest": "^4.0.15",
+    "vitest-webgl-canvas-mock": "^1.1.0"
+  },
+  "scripts": {
+    "prepare": "tsc -b",
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "vitest",
+    "test:ui": "vitest --ui",
+    "coverage": "vitest run --coverage",
+    "clean": "rimraf dist tsconfig.tsbuildinfo",
+    "wipe": "rimraf node_modules"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "recommendations": [
+    "expo.vscode-expo-tools",
+    "editorconfig.editorconfig",
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "swiftlang.swift-vscode"
+  ],
+  "unwantedRecommendations": [
+    "prettier.prettier-vscode",
+  ]
+}

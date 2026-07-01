@@ -1,0 +1,24 @@
+{
+  "id": "soundbooth.fxd.app.lg-webos",
+  "version": "${WEBOS_APP_VERSION}",
+  "vendor": "FX Digital",
+  "type": "web",
+  "main": "index.html",
+  "title": "Soundbooth",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "requiredPermissions": ["time.query", "activity.operation"],
+  "resolution": "${LG_CONTAINER_RESOLUTION}",
+  "bgColor": "#002F60",
+  "splashBackground": "SplashScreen.png",
+  "splashColor": "#002F60",
+  "closeOnRotation": true,
+  "disableBackHistoryAPI": true,
+  "handlesRelaunch": false,
+  "iconColor": "#000000",
+  "supportPortraitMode": false,
+  "supportTouchMode": "none",
+  "accessibility": {
+    "supportsAudioGuidance": false
+  }
+}

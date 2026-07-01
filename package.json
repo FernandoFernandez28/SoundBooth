@@ -1,0 +1,80 @@
+{
+  "name": "sound-booth-fx",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "start": "npm --workspace @sound-booth-fx/mobile run start",
+    "dev": "npm --workspace @sound-booth-fx/mobile run dev",
+    "dev:tv": "npm --workspace @sound-booth-fx/tv run dev",
+    "dev:backend": "npm --workspace @sound-booth-fx/backend run dev",
+    "dev:mobile": "npm --workspace @sound-booth-fx/mobile run dev",
+    "dev:development": "npm run dev:development --workspace=@sound-booth-fx/mobile",
+    "dev:android": "npm --workspace @sound-booth-fx/mobile run android",
+    "dev:ios": "npm --workspace @sound-booth-fx/mobile run ios",
+    "dev:web": "npm --workspace @sound-booth-fx/mobile run web",
+    "wipe": "rm -rf ./node_modules/ ./**/**/node_modules/ ./**/**/**/node_modules/ ./**/**/tsconfig.tsbuildinfo ./apps/mobile/ios/ ./apps/mobile/android/ ./apps/mobile/.expo/ ./apps/tv/build/ ./packages/*/dist/",
+    "lint": "eslint --ext \"**/*.{html,ts,tsx,json,css}\" ./apps ./packages && prettier \"**/*.{html,ts,tsx,json,css}\" --ignore-unknown ./apps ./packages --check",
+    "format": "eslint --ext \"**/*.{html,ts,tsx,json,css}\" ./apps ./packages --fix && prettier \"**/*.{html,ts,tsx,json,css}\" --ignore-unknown ./apps ./packages --write",
+    "prepare": "husky",
+    "test:mobile": "npm --workspace @sound-booth-fx/mobile run test",
+    "test": "echo 'tests not implemented yet' && exit 0",
+    "typecheck": "echo 'typecheck not implemented yet' && exit 0",
+    "eas:login": "npx eas login",
+    "eas:whoami": "npx eas whoami",
+    "build:mobile:dev:android": "npm --workspace @sound-booth-fx/mobile run eas:build:dev:android",
+    "build:mobile:preview:android": "npm --workspace @sound-booth-fx/mobile run eas:build:preview:android",
+    "build:mobile:prod:android": "npm --workspace @sound-booth-fx/mobile run eas:build:prod:android",
+    "build:mobile:dev:ios": "npm --workspace @sound-booth-fx/mobile run eas:build:dev:ios",
+    "build:mobile:preview:ios": "npm --workspace @sound-booth-fx/mobile run eas:build:preview:ios",
+    "build:mobile:prod:ios": "npm --workspace @sound-booth-fx/mobile run eas:build:prod:ios",
+    "device:register:ios": "npm --workspace @sound-booth-fx/mobile run eas:device:register",
+    "mobile:prebuild": "npm --workspace @sound-booth-fx/mobile run mobile:prebuild"
+  },
+  "devDependencies": {
+    "@eslint/compat": "^2.0.1",
+    "@eslint/css": "^0.14.1",
+    "@eslint/js": "^9.39.2",
+    "@eslint/json": "^0.14.0",
+    "@eslint/markdown": "^7.5.1",
+    "@html-eslint/eslint-plugin": "^0.54.2",
+    "@stylistic/eslint-plugin": "^5.7.0",
+    "@types/express": "^5.0.6",
+    "eslint": "^9.39.2",
+    "eslint-config-expo": "~10.0.0",
+    "eslint-config-prettier": "^10.1.8",
+    "globals": "^17.0.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^13.0.3",
+    "nodemon": "^3.1.11",
+    "npm-run-all2": "^8.0.4",
+    "prettier": "3.7.4",
+    "ts-node": "^10.9.2",
+    "tsconfig-paths": "^4.2.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.53.0"
+  },
+  "lint-staged": {
+    "*.js": [
+      "eslint --fix",
+      "git add"
+    ],
+    "*.jsx": [
+      "eslint --fix",
+      "git add"
+    ],
+    "*.ts": [
+      "eslint --fix",
+      "git add"
+    ],
+    "*.tsx": [
+      "eslint --fix",
+      "git add"
+    ]
+  },
+  "dependencies": {
+    "@react-native-community/cli": "^20.1.3"
+  }
+}

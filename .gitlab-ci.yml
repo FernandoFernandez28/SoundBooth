@@ -1,0 +1,280 @@
+---
+default:
+  image: node:${NODE_VERSION}
+  interruptible: true
+
+# Managed K8s config
+include:
+  - component: git.fxdigital.uk/sa-team/lego/managed-k8s-requests-pipeline/resource_configuration@v2.0.0
+  - component: git.fxdigital.uk/sa-team/lego/managed-k8s-requests-pipeline/default_tags@v2.0.0
+
+  - component: git.fxdigital.uk/sa-team/lego/pipeline-utils/only-certain-refs@v6.17.0
+  - component: git.fxdigital.uk/sa-team/lego/pipeline-utils/common-fx-workflow@v6.17.0
+  - component: git.fxdigital.uk/sa-team/lego/pipeline-utils/default-retry@v6.17.0
+  - component: git.fxdigital.uk/sa-team/lego/pipeline-utils/aws-sts-assume-role@v6.17.0
+    inputs:
+      aws_role_arn: arn:aws:iam::982081074478:role/soundbooth-cdtv-pipeline
+      job_stage: deploy
+      job_suffix: for deploy
+
+stages:
+  - setup
+  - lint
+  - typecheck
+  - test
+  - compile
+  - build
+  - deploy
+  - cleanup
+
+variables:
+  NODE_VERSION: "20"
+  BUILD_IOS: "0"
+  BUILD_ANDROID: "0"
+  BUILD_TV: "1"
+  EAS_PROFILE: "preview"
+  PROJECT_NAME: "sound-booth-fx"
+  BUILD_DIR: "apps/tv/dist"
+  DEPLOYMENT_PATH: ${CI_ENVIRONMENT_TIER}/${CI_ENVIRONMENT_SLUG}
+  AWS_S3_BUCKET_NAME: "soundbooth-ctv-ada"
+  AWS_CF_HOSTNAME: "soundbooth-ada.wearefx.uk"
+  AWS_CLOUDFRONT_DISTRIBUTION_ID: "E1P4RGZPZZLVFQ"
+
+cache:
+  key:
+    files:
+      - package-lock.json
+  paths:
+    - .npm/
+
+before_script:
+  - npm config set cache .npm --global
+
+# --------------------
+# Deps: template install job
+# --------------------
+.install_deps: &install_deps
+  - npm config set cache .npm --global
+  - rm -rf node_modules apps/*/node_modules
+  - npm ci --no-audit
+  - node -e "require('rollup')" || npm i --no-save @rollup/rollup-linux-x64-gnu
+
+# --------------------
+# Setup / Test
+# --------------------
+install:
+  stage: setup
+  script:
+    - node -v
+    - npm -v
+    - npm config set cache .npm --global
+    - npm ci
+  rules:
+    - when: always
+
+lint:
+  stage: lint
+  needs: ["install"]
+  script:
+    - *install_deps
+    - npm run lint
+  rules:
+    - when: always
+
+typecheck:
+  stage: typecheck
+  needs: ["install"]
+  script:
+    - *install_deps
+    - npm run typecheck
+  rules:
+    - when: always
+
+test:
+  stage: test
+  needs: ["install"]
+  script:
+    - *install_deps
+    - npm test
+  rules:
+    - when: always
+
+# --------------------
+# Compile (TV)
+# --------------------
+.compile:
+  stage: compile
+  needs: ["install"]
+  script:
+    - *install_deps
+    - cd apps/tv
+    - VITE_PUBLIC_BASE="/${DEPLOYMENT_PATH}/" npm run build
+  artifacts:
+    expire_in: 2 weeks
+    when: always
+    paths:
+      - apps/tv/dist/
+
+compile branch:
+  extends:
+    - .compile
+    - .only branches
+  environment:
+    name: tv-review/${CI_COMMIT_REF_SLUG}
+    action: prepare
+    deployment_tier: testing
+
+compile main:
+  extends:
+    - .compile
+    - .only default branch
+  environment:
+    name: tv-main
+    action: prepare
+    deployment_tier: staging
+
+# --------------------
+# Build (Containers / Mobile)
+# --------------------
+.build webos container:
+  stage: build
+  image: registry.fxdigital.uk/fxd-dev-util/ci-docker-images/lg-ares:latest
+  variables:
+    WEBOS_APP_URL: https://${AWS_CF_HOSTNAME}/${DEPLOYMENT_PATH}/index.html
+  script:
+    - ./scripts/build-webos-container.sh
+    - mv "containers/lg-webos/output/app.ipk" containers/lg-webos/output/app-${LG_CONTAINER_FILENAME_SUFFIX}.ipk
+  needs: []
+  artifacts:
+    paths:
+      - containers/lg-webos/output/app-${LG_CONTAINER_FILENAME_SUFFIX}.ipk
+  parallel:
+    matrix:
+      - LG_CONTAINER_RESOLUTION: "1920x1080"
+        LG_CONTAINER_FILENAME_SUFFIX: "1080"
+      - LG_CONTAINER_RESOLUTION: "1280x720"
+        LG_CONTAINER_FILENAME_SUFFIX: "720"
+
+build webos container branch:
+  extends:
+    - .build webos container
+    - .only branches
+  environment:
+    name: tv-review/${CI_COMMIT_REF_SLUG}
+    action: prepare
+    deployment_tier: testing
+
+build webos container main:
+  extends:
+    - .build webos container
+    - .only default branch
+  environment:
+    name: tv-main
+    action: prepare
+    deployment_tier: staging
+
+build_android:
+  stage: build
+  needs: ["install"]
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: on_success
+    - if: $BUILD_ANDROID == "1"
+      when: on_success
+    - when: never
+  script:
+    - *install_deps
+    - cd apps/mobile
+    - npx eas-cli --version
+    - npx eas-cli build --platform android --profile "$EAS_PROFILE" --non-interactive --json > eas-android.json
+  artifacts:
+    expire_in: 2 weeks
+    when: always
+    paths:
+      - apps/mobile/android/
+
+build_ios:
+  stage: build
+  needs: ["install"]
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: on_success
+    - if: $BUILD_IOS == "1"
+      when: on_success
+    - when: never
+  script:
+    - *install_deps
+    - cd apps/mobile
+    - npx eas-cli --version
+    - npx eas-cli build --platform ios --profile "$EAS_PROFILE" --non-interactive --json > eas-ios.json
+  artifacts:
+    expire_in: 2 weeks
+    when: always
+    paths:
+      - apps/mobile/ios/
+
+# --------------------
+# Deploy
+# --------------------
+.deploy tv:
+  extends:
+    - .k8s x_small
+  image: registry.fxdigital.uk/fxd-dev-util/ci-docker-images/aws-cli:latest
+  stage: deploy
+  before_script:
+    - test -n "${AWS_S3_BUCKET_NAME}" || (echo "AWS_S3_BUCKET_NAME is not set" && exit 1)
+  script:
+    - aws s3 rm --recursive s3://${AWS_S3_BUCKET_NAME}/${DEPLOYMENT_PATH}
+    - aws s3 cp --recursive ${BUILD_DIR} s3://${AWS_S3_BUCKET_NAME}/${DEPLOYMENT_PATH}
+    - ./scripts/create-cf-invalidation.sh
+
+deploy tv branch:
+  extends:
+    - .deploy tv
+    - .only branches
+  needs:
+    - job: retrieve aws credentials for deploy
+      artifacts: true
+    - job: compile branch
+      artifacts: true
+  environment:
+    name: tv-review/${CI_COMMIT_REF_SLUG}
+    action: start
+    deployment_tier: testing
+    url: https://${AWS_CF_HOSTNAME}/${DEPLOYMENT_PATH}/index.html
+    on_stop: deploy tv branch stop
+
+deploy tv main:
+  extends:
+    - .deploy tv
+    - .only default branch
+  needs:
+    - job: retrieve aws credentials for deploy
+      artifacts: true
+    - job: compile main
+      artifacts: true
+  environment:
+    name: tv-main
+    action: start
+    deployment_tier: staging
+    url: https://${AWS_CF_HOSTNAME}/${DEPLOYMENT_PATH}/index.html
+
+deploy tv branch stop:
+  extends:
+    - .k8s x_small
+    - .only branches
+    - retrieve aws credentials for deploy
+  stage: cleanup
+  variables:
+    GIT_STRATEGY: none
+  when: manual
+  environment:
+    name: tv-review/${CI_COMMIT_REF_SLUG}
+    action: stop
+  needs:
+    - job: deploy tv branch
+      artifacts: false
+  script:
+    - !reference [retrieve aws credentials for deploy, script]
+    - aws s3 rm --recursive s3://${AWS_S3_BUCKET_NAME}/${DEPLOYMENT_PATH}
+    - aws cloudfront create-invalidation --paths "/${DEPLOYMENT_PATH}/*" --distribution-id ${AWS_CLOUDFRONT_DISTRIBUTION_ID}

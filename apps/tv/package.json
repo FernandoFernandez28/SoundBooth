@@ -1,0 +1,48 @@
+{
+  "name": "@sound-booth-fx/tv",
+  "version": "0.0.1",
+  "license": "UNLICENSED",
+  "private": true,
+  "description": "Sound-Booth-TV",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.cts",
+  "exports": {
+    "require": {
+      "types": "./dist/index.d.cts",
+      "default": "./dist/index.cjs"
+    },
+    "import": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    }
+  },
+  "imports": {
+    "#package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@lightningjs/core": "2.17.0",
+    "@lightningjs/sdk": "5.5.6",
+    "@sound-booth-fx/audio-player": "*",
+    "socket.io-client": "^4.8.3"
+  },
+  "devDependencies": {
+    "@vitest/ui": "4.0.15",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.7",
+    "vitest": "^4.0.15"
+  },
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "vitest",
+    "test:ui": "vitest --ui",
+    "coverage": "vitest run --coverage",
+    "clean": "rimraf dist tsconfig.tsbuildinfo",
+    "wipe": "rimraf node_modules"
+  }
+}

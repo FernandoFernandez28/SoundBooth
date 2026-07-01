@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "tsBuildInfoFile": "./tsconfig.tsbuildinfo",
+    "composite": true,
+    "incremental": true,
+    "target": "ES2020",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": false,
+    "esModuleInterop": true,
+    "jsx": "react-native"
+  },
+  "exclude": [
+    "**/__mocks__/*",
+    "**/__tests__/*",
+    "**/__rsc_tests__/*",
+    "**/node_modules/*",
+    "**/build/*",
+    "**/dist/*"
+  ]
+}

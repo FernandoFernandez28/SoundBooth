@@ -1,0 +1,6 @@
+{
+  "name": "Sound-Booth-TV",
+  "identifier": "com.domain.app.SoundBoothTV",
+  "version": "1.0.0",
+  "icon": "./static/icon.png"
+}
